@@ -310,25 +310,19 @@ All user-facing application requests should go through Spring Boot.
 | POST | `/api/v1/auth/login` | Authenticate user |
 | GET | `/api/v1/workspaces` | Get workspaces |
 | POST | `/api/v1/workspaces` | Create workspace |
-| GET | `/api/v1/papers` | Get papers |
-| POST | `/api/v1/papers/upload-init` | Initialize PDF upload |
-| POST | `/api/v1/papers/{paperId}/confirm` | Confirm upload |
-| POST | `/api/v1/chat/query` | Submit AI query |
-| POST | `/api/v1/literature-reviews` | Create literature review |
+| GET | `/api/v1/workspaces/{workspace_id}/papers` | Get workspace papers |
+| POST | `/api/v1/workspaces/{workspace_id}/papers` | Create paper & initialize PDF upload |
+| POST | `/api/v1/papers/{paper_id}/files/{paper_file_id}/complete-upload` | Confirm upload |
+| POST | `/api/v1/conversations/{conversation_id}/messages` | Submit AI query |
+| POST | `/api/v1/workspaces/{workspace_id}/literature-reviews` | Create literature review |
 
 ### Authentication
 
-The frontend sends an access token with authenticated requests.
+Browser clients authenticate via HTTP-only, `Secure` session/refresh cookies managed by Spring Boot (with `SameSite` policy and CSRF protection for state-changing requests).
 
-Example:
+The frontend never stores refresh tokens in `localStorage` and never receives internal service credentials.
 
-```http
-Authorization: Bearer <access_token>
-```
-
-Spring Boot validates the token and checks the user's permissions before executing the requested operation.
-
-The frontend should never receive internal service credentials.
+Spring Boot validates the session cookie and checks the user's permissions before executing the requested operation.
 
 ---
 
@@ -340,13 +334,15 @@ This keeps the Java application independent of Python implementation details.
 
 ### Example internal endpoints
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/internal/v1/ingestion/jobs` | Start PDF ingestion |
-| GET | `/internal/v1/ingestion/jobs/{jobId}` | Get ingestion status |
-| POST | `/internal/v1/rag/query` | Execute RAG query |
-| POST | `/internal/v1/literature-reviews/jobs` | Start literature review |
-| GET | `/internal/v1/literature-reviews/jobs/{jobId}` | Get review status |
+| Owner | Method | Endpoint | Purpose |
+|---|---|---|---|
+| Python AI | POST | `/internal/v1/ingestion/jobs` | Start PDF ingestion |
+| Python AI | GET | `/internal/v1/ingestion/jobs/{ai_job_id}` | Get ingestion status |
+| Python AI | POST | `/internal/v1/queries` | Execute RAG query |
+| Python AI | POST | `/internal/v1/queries/stream` | Stream RAG query response |
+| Python AI | POST | `/internal/v1/literature-reviews/jobs` | Start literature review |
+| Python AI | GET | `/internal/v1/literature-reviews/{review_id}/result` | Get review result |
+| Java Core | POST | `/internal/v1/ai-jobs/events` | Receive job event callbacks from Python |
 
 ### Example communication flow
 
@@ -364,13 +360,22 @@ A user asks a research question.
 
 ```json
 {
-  "requestId": "req-123",
-  "workspaceId": "workspace-456",
-  "question": "What are the major limitations of existing approaches?",
-  "paperIds": [
-    "paper-101",
-    "paper-102"
-  ]
+  "request_id": "req-123",
+  "user_id": "user-001",
+  "workspace_id": "workspace-456",
+  "conversation_id": "conv-789",
+  "core_message_id": "msg-002",
+  "query": {
+    "text": "What are the major limitations of existing approaches?",
+    "language": "en"
+  },
+  "scope": {
+    "type": "SELECTED_PAPERS",
+    "paper_ids": [
+      "paper-101",
+      "paper-102"
+    ]
+  }
 }
 ```
 
@@ -503,9 +508,9 @@ sequenceDiagram
     participant LLM as LLM Provider
 
     U->>FE: Ask question
-    FE->>BE: POST /api/v1/chat/query
+    FE->>BE: POST /api/v1/conversations/{conversation_id}/messages
     BE->>BE: Validate access
-    BE->>AI: Internal RAG request
+    BE->>AI: POST /internal/v1/queries/stream
     AI->>AI: Retrieve relevant chunks
     AI->>LLM: Generate answer
     LLM-->>AI: Stream generated tokens

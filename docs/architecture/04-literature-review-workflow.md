@@ -122,16 +122,23 @@ Example request:
 
 ```json
 {
-  "workspaceId": "workspace-123",
   "title": "Energy Efficiency in Large Language Models",
-  "paperIds": [
+  "paper_ids": [
     "paper-101",
     "paper-102",
     "paper-103",
     "paper-104"
   ],
-  "researchQuestion": "What approaches are used to reduce the energy consumption of LLMs?",
-  "citationStyle": "IEEE",
+  "research_question": "What approaches are used to reduce the energy consumption of LLMs?",
+  "citation_style": "IEEE",
+  "options": {
+    "extract_methodologies": true,
+    "compare_findings": true,
+    "identify_themes": true,
+    "identify_contradictions": true,
+    "identify_potential_research_gaps": true,
+    "generate_citations": true
+  },
   "sections": [
     "Introduction",
     "Research Themes",
@@ -168,16 +175,28 @@ Example internal request:
 
 ```json
 {
-  "reviewId": "review-789",
-  "workspaceId": "workspace-123",
-  "paperIds": [
+  "core_job_id": "job-core-789",
+  "review_id": "review-789",
+  "workspace_id": "workspace-123",
+  "user_id": "user-001",
+  "title": "Energy Efficiency in Large Language Models",
+  "paper_ids": [
     "paper-101",
     "paper-102",
     "paper-103",
     "paper-104"
   ],
-  "researchQuestion": "What approaches are used to reduce the energy consumption of LLMs?",
-  "citationStyle": "IEEE"
+  "research_question": "What approaches are used to reduce the energy consumption of LLMs?",
+  "citation_style": "IEEE",
+  "options": {
+    "extract_methodologies": true,
+    "compare_findings": true,
+    "identify_themes": true,
+    "identify_contradictions": true,
+    "identify_potential_research_gaps": true,
+    "generate_citations": true
+  },
+  "output_format": "STRUCTURED"
 }
 ```
 
@@ -220,8 +239,8 @@ Example:
 
 ```json
 {
-  "paperId": "paper-101",
-  "researchObjective": "Analyze energy consumption during LLM inference.",
+  "paper_id": "paper-101",
+  "research_objective": "Analyze energy consumption during LLM inference.",
   "methodology": [
     "Experimental evaluation",
     "Energy measurement"
@@ -229,7 +248,7 @@ Example:
   "datasets": [
     "Benchmark Dataset A"
   ],
-  "keyFindings": [
+  "key_findings": [
     "Energy consumption varies with model size.",
     "Sequence length affects inference energy."
   ],
@@ -239,8 +258,8 @@ Example:
   "evidence": [
     {
       "claim": "Sequence length affects inference energy.",
-      "pageNumber": 4,
-      "chunkId": "chunk-001"
+      "page_number": 4,
+      "source_chunk_id": "chunk-001"
     }
   ]
 }
@@ -457,17 +476,19 @@ Example:
   "claim": "Model size influences inference energy consumption.",
   "citations": [
     {
-      "paperId": "paper-101",
-      "pageNumber": 4,
-      "chunkId": "chunk-001"
+      "paper_id": "paper-101",
+      "paper_file_id": "paper-file-101",
+      "page_number": 4,
+      "source_chunk_id": "chunk-001"
     },
     {
-      "paperId": "paper-103",
-      "pageNumber": 6,
-      "chunkId": "chunk-018"
+      "paper_id": "paper-103",
+      "paper_file_id": "paper-file-103",
+      "page_number": 6,
+      "source_chunk_id": "chunk-018"
     }
   ],
-  "verificationStatus": "VERIFIED"
+  "verification_status": "VERIFIED"
 }
 ```
 
@@ -557,31 +578,29 @@ Suggested statuses:
 
 ---
 
-## 6. Proposed API Design
+## 6. Canonical API Design
 
 ### Java Spring Boot APIs
 
 | Method | Endpoint | Responsibility |
 |---|---|---|
-| POST | `/api/v1/literature-reviews` | Create a literature review job |
-| GET | `/api/v1/literature-reviews/{reviewId}` | Get review details and status |
-| GET | `/api/v1/literature-reviews/{reviewId}/sections` | Retrieve generated sections |
-| PATCH | `/api/v1/literature-reviews/{reviewId}/sections/{sectionId}` | Update a section |
-| POST | `/api/v1/literature-reviews/{reviewId}/regenerate` | Regenerate selected content |
-| POST | `/api/v1/literature-reviews/{reviewId}/export` | Request document export |
-| DELETE | `/api/v1/literature-reviews/{reviewId}` | Delete a review |
+| POST | `/api/v1/workspaces/{workspace_id}/literature-reviews` | Create a literature review job |
+| GET | `/api/v1/workspaces/{workspace_id}/literature-reviews` | List workspace literature reviews |
+| GET | `/api/v1/literature-reviews/{review_id}` | Get review details |
+| GET | `/api/v1/literature-reviews/{review_id}/status` | Get review generation status |
+| GET | `/api/v1/literature-reviews/{review_id}/result` | Retrieve generated review sections & citations |
+| PATCH | `/api/v1/literature-reviews/{review_id}` | Update review metadata/content |
+| DELETE | `/api/v1/literature-reviews/{review_id}` | Delete a review |
 
 ### Python FastAPI Internal APIs
 
 | Method | Endpoint | Responsibility |
 |---|---|---|
 | POST | `/internal/v1/literature-reviews/jobs` | Start review processing |
-| GET | `/internal/v1/literature-reviews/jobs/{jobId}` | Get processing status |
-| POST | `/internal/v1/literature-reviews/analyze` | Analyze selected papers |
-| POST | `/internal/v1/literature-reviews/synthesize` | Generate review sections |
-| POST | `/internal/v1/literature-reviews/verify` | Verify evidence and citations |
+| GET | `/internal/v1/literature-reviews/{review_id}/result` | Get review result |
+| GET | `/internal/v1/jobs/{ai_job_id}` | Get processing job status (optional generic endpoint) |
 
-These are proposed logical API boundaries. The first implementation can use one main job endpoint and internal Python modules rather than exposing every processing stage as a separate API.
+The extraction, synthesis, and verification stages run as internal Python modules within the literature review job pipeline rather than separate HTTP endpoints (see `docs/api-contracts/01-core-ai-service-api.md`).
 
 ---
 
