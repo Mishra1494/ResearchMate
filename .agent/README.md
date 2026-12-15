@@ -11,6 +11,7 @@ This directory records every major AI-assisted prompt executed in the **Research
 | 01 | Project Walkthrough & Documentation Gap Alignment | 2026-12-10 | 100% | [01-project-understanding-and-doc-alignment.md](prompts/01-project-understanding-and-doc-alignment.md) |
 | 02 | Set Up Java and Spring Boot Core Backend (`backend/core/`) | 2026-12-10 | 100% | [02-java-springboot-core-setup.md](prompts/02-java-springboot-core-setup.md) |
 | 03 | Set Up Python and FastAPI AI Backend (`python initial command`) | 2026-12-12 | 100% | [03-python-initial-command.md](prompts/03-python-initial-command.md) |
+| 04 | Set Up Next.js Frontend (`frontend/`) | 2026-12-12 | ~95% (Chrome check blocked) | [04-nextjs-frontend-setup.md](prompts/04-nextjs-frontend-setup.md) |
 
 ---
 
@@ -23,7 +24,8 @@ This directory records every major AI-assisted prompt executed in the **Research
 | Core Backend – Database & Business Modules | `backend/core/` (`core_schema`) | Not Started | 0% | Flyway migrations (27 tables), Auth/OAuth, Workspaces, Papers/MinIO, Chat/SSE, Literature Reviews, Job Orchestration, Resilience4j |
 | AI Backend – Base FastAPI Setup | `backend/ai/` | Completed & Verified | ~15% of full AI Backend | FastAPI app factory, Pydantic Settings, `X-Request-ID` logging/middleware, exception handlers, `/api/v1/health`, `/health`, `/docs`, 5 passing tests, Ruff clean |
 | AI Backend – Database, Celery & RAG Pipeline | `backend/ai/` (`ai_schema`) | Not Started | 0% | Alembic migrations (15 tables), Redis/Celery workers, MinIO client, PDF parsing, chunking, embeddings (`pgvector`), hybrid search + rerank, literature review & graph |
-| Frontend – Next.js + React + TypeScript | `frontend/` | Not Started | 0% | Next.js app, centralized API client, auth UI, workspace dashboard, PDF viewer/upload, AI chat + citations, literature review UI |
+| Frontend – Base Next.js Setup | `frontend/` | Built & Linted | ~15% of full Frontend | Next.js 16.5.1 + React 19 + TS + Tailwind v4, Axios client + `X-Request-ID`, `ApiException`, TanStack `QueryProvider`, landing/error/404 pages (`lint`/`typecheck`/`build` pass; live Chrome check pending remote debugging) |
+| Frontend – Feature UI & Backend Integration | `frontend/` | Not Started | 0% | Auth UI, workspace dashboard, PDF viewer/upload, AI chat + citations, SSE streaming, literature review UI |
 | Infrastructure & DevOps | `infrastructure/`, `docker-compose.yml`, `.env*` | Not Started | 0% | PostgreSQL + `pgvector`, Redis, MinIO, OpenTelemetry/Prometheus/Grafana |
 | Automation & Helper Scripts | `scripts/` | Not Started | 0% | Database, development, setup, and testing scripts |
 
