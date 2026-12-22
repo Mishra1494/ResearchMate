@@ -1,8 +1,42 @@
 spring:
   application:
     name: researchmate-core
+  config:
+    import: optional:file:../../.env[.properties],optional:file:.env[.properties]
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:postgresql://${CORE_DB_HOST:${SUPABASE_DB_HOST:localhost}}:${CORE_DB_PORT:${SUPABASE_DB_PORT:5432}}/${CORE_DB_NAME:${SUPABASE_DB_NAME:postgres}}?sslmode=${CORE_DB_SSL_MODE:${SUPABASE_DB_SSL_MODE:require}}&prepareThreshold=0&options=-c%20search_path%3Dcore_schema,extensions
+    username: ${CORE_DB_USER:${SUPABASE_DB_USER:postgres}}
+    password: ${CORE_DB_PASSWORD:${SUPABASE_DB_PASSWORD:}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: researchmate-core-pool
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: 10000
+      idle-timeout: 120000
+      max-lifetime: 300000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: core_schema
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    url: jdbc:postgresql://${CORE_DB_HOST:${SUPABASE_DB_HOST:localhost}}:${CORE_DB_PORT:${SUPABASE_DB_PORT:5432}}/${CORE_DB_NAME:${SUPABASE_DB_NAME:postgres}}?sslmode=${CORE_DB_SSL_MODE:${SUPABASE_DB_SSL_MODE:require}}&prepareThreshold=0
+    user: ${CORE_MIGRATION_DB_USER:}
+    password: ${CORE_MIGRATION_DB_PASSWORD:}
+    schemas: core_schema
+    default-schema: core_schema
+    table: flyway_schema_history
+    locations: classpath:db/migration
+    create-schemas: false
+    baseline-on-migrate: false
 
 server:
   port: ${SERVER_PORT:8080}
@@ -15,7 +49,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: ${ACTUATOR_ENDPOINTS:health,info}
+        include: ${ACTUATOR_ENDPOINTS:health,info,flyway}
   endpoint:
     health:
       show-details: ${ACTUATOR_HEALTH_SHOW_DETAILS:when-authorized}
@@ -27,6 +61,13 @@ info:
   app:
     name: ${spring.application.name}
     description: ResearchMate Core Backend
+
+ai:
+  service:
+    base-url: ${AI_SERVICE_URL:http://127.0.0.1:8001}
+    token: ${AI_SERVICE_TOKEN:}
+    connect-timeout-ms: ${AI_SERVICE_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${AI_SERVICE_READ_TIMEOUT_MS:90000}
 
 logging:
   level:
@@ -57,6 +98,10 @@ spring:
       on-profile: prod
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_ENDPOINTS:health,info}
   endpoint:
     health:
       show-details: ${ACTUATOR_HEALTH_SHOW_DETAILS:never}

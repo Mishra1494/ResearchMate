@@ -14,6 +14,7 @@ It owns user authentication, workspaces, shared paper metadata, conversations, l
 | Spring Boot | `4.2.0` |
 | Build Tool | Apache Maven (Maven Wrapper `mvnw` / `mvnw.cmd` included) |
 | Web Stack | Spring Web MVC (`spring-boot-starter-webmvc`) |
+| Persistence & Migrations | Spring Data JPA (`spring-boot-starter-data-jpa`), Flyway (`spring-boot-starter-flyway`), PostgreSQL JDBC |
 | Validation | Bean Validation (`spring-boot-starter-validation`) |
 | Observability | Spring Boot Actuator (`spring-boot-starter-actuator`) |
 | Dev Experience | Spring Boot DevTools (`spring-boot-devtools`, optional runtime) |
@@ -33,6 +34,8 @@ backend/core/
 │   ├── main/
 │   │   ├── java/com/researchmate/
 │   │   │   ├── ResearchMateApplication.java
+│   │   │   ├── ai/                  # Internal AI service client, properties & RAG DTOs
+│   │   │   ├── audit/
 │   │   │   ├── common/
 │   │   │   │   ├── config/
 │   │   │   │   │   └── RequestIdFilter.java
@@ -43,11 +46,20 @@ backend/core/
 │   │   │   │       ├── ApiErrorDetail.java
 │   │   │   │       ├── ApiErrorResponse.java
 │   │   │   │       └── ApiResponse.java
-│   │   │   └── health/
-│   │   │       ├── HealthController.java
-│   │   │       └── HealthResponse.java
+│   │   │   ├── conversation/
+│   │   │   ├── health/
+│   │   │   │   ├── HealthController.java
+│   │   │   │   └── HealthResponse.java
+│   │   │   ├── identity/
+│   │   │   ├── job/
+│   │   │   ├── literature/
+│   │   │   ├── paper/
+│   │   │   ├── usage/
+│   │   │   └── workspace/
 │   │   └── resources/
-│   │       └── application.yml
+│   │       ├── application.yml
+│   │       └── db/migration/
+│   │           └── V1__initial_core_schema.sql ... V8__create_usage_and_audit_tables.sql
 │   └── test/
 │       └── java/com/researchmate/
 │           ├── ResearchMateApplicationTests.java
@@ -81,7 +93,7 @@ All environment-specific settings in `src/main/resources/application.yml` are dr
 | `LOG_LEVEL_ROOT` | `INFO` (`dev`) / `WARN` (`prod`) | Root logger level |
 | `LOG_LEVEL_APP` | `DEBUG` (`dev`) / `INFO` (`prod`) | `com.researchmate` logger level |
 
-> **Note:** Database, Redis, MinIO, OAuth, and internal AI service variables will be added in subsequent setup tasks. Never commit secrets to Git.
+> **Note:** Spring Boot connects to Supabase PostgreSQL (`core_schema`) over SSL using least-privilege runtime role credentials (`CORE_DB_*`), validates all 27 JPA entities with Hibernate (`ddl-auto: validate`), and runs **Flyway** (`classpath:db/migration`, `V1`–`V8`) with dedicated migration-owner credentials (`CORE_MIGRATION_DB_*`) imported from `../../.env`. See [docs/implementation/06-database-foundation.md](../../docs/implementation/06-database-foundation.md), [docs/implementation/07-core-database-schema.md](../../docs/implementation/07-core-database-schema.md), and [docs/implementation/10-rag-query-pipeline.md](../../docs/implementation/10-rag-query-pipeline.md). Never commit `.env` or secrets to Git.
 
 ---
 

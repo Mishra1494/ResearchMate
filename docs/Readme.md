@@ -22,10 +22,16 @@ docs/
 │   ├── 02-frontend-core-api.md
 │   └── 03-api-error-handling.md
 │
-└── database-design/
-    ├── 01-core-database-design.md
-    ├── 02-ai-database-design.md
-    └── 03-entity-relationship-diagram.md
+├── database-design/
+│   ├── 01-core-database-design.md
+│   ├── 02-ai-database-design.md
+│   └── 03-entity-relationship-diagram.md
+│
+└── implementation/
+    ├── 06-database-foundation.md
+    ├── 07-core-database-schema.md
+    ├── 08-ai-database-implementation.md
+    └── 10-rag-query-pipeline.md
 ```
 
 ## 2. Architecture Documentation
@@ -88,7 +94,10 @@ Each service should access and modify only the data it owns.
 | Fault Tolerance | Resilience4j |
 | Real-time Updates | Server-Sent Events (SSE) |
 | Monitoring and Tracing | OpenTelemetry |
-| Initial Deployment | Docker Compose |
+| Local Development Infrastructure | Managed Cloud (Supabase PostgreSQL + `pgvector`, Upstash Redis, Supabase Storage — no Docker/MinIO required) |
+| Production / Future Containers | Docker Compose (optional) |
+
+See [infrastructure/README.md](../infrastructure/README.md) for the cloud infrastructure setup, Windows local development guide, and connectivity verification results.
 
 Refer to `architecture/01-high-level-system-architecture.md` for the detailed architecture and technology decisions.
 

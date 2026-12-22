@@ -15,6 +15,7 @@ It communicates with the **Java Spring Boot Core Backend** over internal REST AP
 | Uvicorn | `0.56.0` (`uvicorn[standard]`) |
 | Pydantic | `2.14.4` (Pydantic v2) |
 | Pydantic Settings | `2.16.4` |
+| Database & Migrations | SQLAlchemy `2.1.10` (`asyncpg` `0.32.0`), Alembic `1.20.1`, `pgvector` `0.5.1` |
 | Testing & Linting | `pytest` (`9.2.0`), `httpx` (`0.29.0`), `ruff` (`0.17.7`) |
 
 ---
@@ -23,24 +24,45 @@ It communicates with the **Java Spring Boot Core Backend** over internal REST AP
 
 ```text
 backend/ai/
+├── alembic/
+│   ├── env.py                   # Asyncpg Alembic runner scoped strictly to ai_schema
+│   └── versions/                # Migrations 001_initial_ai_schema .. 008_create_analysis_tables
 ├── app/
 │   ├── api/
+│   │   ├── internal/
+│   │   │   └── v1/
+│   │   │       ├── queries.py   # POST /internal/v1/queries authenticated RAG endpoint
+│   │   │       └── router.py    # Aggregates /internal/v1 endpoints
 │   │   └── v1/
 │   │       ├── health.py        # GET /api/v1/health endpoint
 │   │       └── router.py        # Aggregates /api/v1 route modules
 │   ├── core/
 │   │   ├── config.py            # Pydantic Settings environment configuration
+│   │   ├── database.py          # Async SQLAlchemy engine, Base, session dependency & health
 │   │   ├── exceptions.py        # AIServiceException & standard FastAPI error handlers
-│   │   └── logging.py           # Request-ID-aware logging setup
+│   │   ├── logging.py           # Request-ID-aware logging setup
+│   │   └── security.py          # Internal service-to-service Bearer auth dependency
+│   ├── database/
+│   │   ├── models/              # 15 SQLAlchemy models across 7 domain modules (ai_schema)
+│   │   ├── repositories/        # Async Document, Chunk, Embedding, AIJob & Query repositories
+│   │   └── session.py           # Database session/Base exports
+│   ├── rag/                     # Query processing, RRF fusion, retriever, context & citations
 │   ├── schemas/
-│   │   └── common.py            # Shared response, error, and health schemas
-│   ├── services/                # AI/RAG domain services (upcoming tasks)
-│   └── main.py                  # FastAPI app factory, middleware, and root /health
+│   │   ├── common.py            # Shared response, error, and health schemas
+│   │   └── rag.py               # Internal RAG request/response contract schemas
+│   ├── services/
+│   │   ├── providers/           # Provider-independent Embedding, Reranker & LLM interfaces
+│   │   └── ...                  # Redis & Supabase Storage clients
+│   └── main.py                  # FastAPI app factory, middleware, /health & /ready
 ├── workers/                     # Background Celery workers (upcoming tasks)
 ├── tests/
-│   └── test_health.py           # Pytest + TestClient suite
+│   ├── test_health.py           # Health, config, and schema isolation tests
+│   ├── test_database_models.py  # SQLAlchemy model, pgvector, constraint & repository tests
+│   ├── test_rag_pipeline.py     # Modular RAG pipeline unit tests (mocked providers)
+│   └── test_rag_supabase_integration.py  # Live Supabase hybrid RAG & persistence test
 ├── .env.example                 # Safe local environment defaults
 ├── .gitignore
+├── alembic.ini                  # Alembic configuration
 ├── pyproject.toml               # pytest & Ruff configuration
 ├── requirements.txt             # Runtime dependencies
 ├── requirements-dev.txt           # Development & test dependencies
@@ -61,8 +83,9 @@ Copy `.env.example` to `.env` for local overrides if needed (never commit `.env`
 | `APP_HOST` | `127.0.0.1` | Default server bind host |
 | `APP_PORT` | `8001` | Default server bind port |
 | `LOG_LEVEL` | `INFO` | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`) |
+| `EMBEDDING_DIMENSIONS` | `1536` | Vector dimension (`1..2000`) for `chunk_embeddings.embedding` |
 
-> **Note:** Database, Redis, MinIO, Celery, and external LLM provider settings will be added in subsequent integration tasks.
+> **Note:** FastAPI loads runtime (`AI_DB_*`), Alembic migration (`AI_MIGRATION_DB_*`), Upstash Redis, and Supabase Storage settings from the root `.env` (or `backend/ai/.env`), scopes SQLAlchemy + Alembic strictly to `ai_schema` (with `extensions` in `search_path` for `extensions.vector`), and exposes dependency readiness at `GET /ready`. See [docs/implementation/06-database-foundation.md](../../docs/implementation/06-database-foundation.md), [docs/implementation/08-ai-database-implementation.md](../../docs/implementation/08-ai-database-implementation.md), and [docs/implementation/10-rag-query-pipeline.md](../../docs/implementation/10-rag-query-pipeline.md).
 
 ---
 
